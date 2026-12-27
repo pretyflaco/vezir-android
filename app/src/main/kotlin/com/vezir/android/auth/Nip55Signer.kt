@@ -118,6 +118,18 @@ object Nip55Signer {
     // ── sign_event ─────────────────────────────────────────────────────────
 
     /**
+     * Build the `nostrsigner:` URI string for a native `sign_event` intent.
+     *
+     * Per NIP-55, native Android intents carry raw event JSON directly after
+     * `nostrsigner:` — percent-encoding is only for browser/web `nostrsigner:`
+     * URLs with query parameters.  Amber ≥ 7.2.0 keeps native intent payloads
+     * raw without percent-decoding, so percent-encoding the JSON causes it to
+     * reject the request as malformed.
+     */
+    fun signUriString(unsigned: Nip98Event.Unsigned): String =
+        SCHEME + unsigned.toJson()
+
+    /**
      * Intent asking the signer to sign [unsigned].  [loggedInUser] is the
      * hex pubkey (the signer's `current_user`); [signerPackage] targets the
      * signer that answered login.
@@ -127,7 +139,7 @@ object Nip55Signer {
         loggedInUser: String,
         signerPackage: String?,
     ): Intent {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(SCHEME + Uri.encode(unsigned.toJson())))
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(signUriString(unsigned)))
         intent.putExtra("type", "sign_event")
         intent.putExtra("current_user", loggedInUser)
         intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)

@@ -1,6 +1,8 @@
 package com.vezir.android.auth
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -49,6 +51,27 @@ class Nip55SignerTest {
     }
 
     // ── sign ─────────────────────────────────────────────────────────────
+
+    @Test
+    fun signUri_containsRawJsonNotPercentEncoded() {
+        val uri = Nip55Signer.signUriString(unsigned)
+        assertTrue(uri.startsWith("nostrsigner:{"))
+        assertFalse("native NIP-55 intent payload must not be percent-encoded", uri.startsWith("nostrsigner:%7B"))
+
+        val payload = uri.removePrefix("nostrsigner:")
+        val obj = JSONObject(payload)
+        assertEquals(unsigned.id, obj.getString("id"))
+        assertEquals(pubkey, obj.getString("pubkey"))
+        assertEquals(1700000000L, obj.getLong("created_at"))
+        assertEquals(Nip98Event.KIND, obj.getInt("kind"))
+        assertEquals("", obj.getString("content"))
+        val tags = obj.getJSONArray("tags")
+        assertEquals(2, tags.length())
+        assertEquals("u", tags.getJSONArray(0).getString(0))
+        assertEquals("https://vezir.example.com/api/auth/nostr/login", tags.getJSONArray(0).getString(1))
+        assertEquals("method", tags.getJSONArray(1).getString(0))
+        assertEquals("POST", tags.getJSONArray(1).getString(1))
+    }
 
     @Test
     fun sign_fullEvent_success() {

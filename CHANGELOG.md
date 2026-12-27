@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.17.2 — Amber 7.2+ NIP-55 sign-in fix
+
+### Fixed
+
+- **Sign in with Nostr failed on Amber ≥ 7.2.0 ("Invalid request").**
+  `Nip55Signer.signIntent` percent-encoded the unsigned NIP-98 event JSON in
+  the `nostrsigner:` intent URI (`Uri.encode(unsigned.toJson())`).  Per
+  NIP-55, native Android intents carry raw JSON directly after
+  `nostrsigner:` (percent-encoding is only for browser/web URLs).  Amber
+  7.2.0 stopped percent-decoding native intent payloads to avoid corrupting
+  events containing literal `%` sequences, causing it to reject the encoded
+  payload as malformed after `get_public_key` succeeded.  The `sign_event`
+  intent now passes raw event JSON, compatible with both Amber ≥ 7.2.0 and
+  older NIP-55 signers.
+
 ## v0.17.1 — deployment settings at build time; no deployment references
 
 ### Changed
